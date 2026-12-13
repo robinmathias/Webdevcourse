@@ -1,0 +1,55 @@
+import pg from 'pg'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { randomBytes } from 'node:crypto'
+
+const db = new pg.Client({ connectionString: process.env.DATABASE_URL })
+await db.connect()
+const schema = 'test_' + randomBytes(8).toString('hex')
+await db.query('CREATE SCHEMA ' + schema)
+const server = spawn(process.execPath, ['server.js'], {
+  env: { ...process.env, PORT: '31987', PGOPTIONS: '-c search_path=' + schema },
+  stdio: ['ignore', 'pipe', 'inherit']
+})
+let cookie = ''
+async function call(method, path, status, data) {
+  const res = await fetch('http://127.0.0.1:31987/api/' + path, {
+    method, headers: { cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  })
+  assert.equal(res.status, status, method + ' ' + path + ' returned ' + res.status)
+  if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0]
+  return res.json()
+}
+
+try {
+  await once(server.stdout, 'data')
+  const user = { email: 'test@example.com', password: 'testing' }
+  await call('GET', 'posts', 401)
+  await call('POST', 'posts', 401, { body: 'test' })
+  await call('POST', 'signup', 200, user)
+  await call('GET', 'session', 200)
+  await call('POST', 'signup', 409, user)
+  await call('POST', 'logout', 200)
+  await call('GET', 'session', 401)
+  await call('POST', 'login', 401, { ...user, password: 'wrong' })
+  await call('POST', 'login', 200, user)
+  await call('POST', 'posts', 400, { body: ' ' })
+  const post = await call('POST', 'posts', 201, { body: 'hello' })
+  assert.ok(post.created_at)
+  const path = 'posts/' + post.id
+  await call('PUT', path, 200, { body: 'updated' })
+  assert.equal((await call('GET', path, 200)).body, 'updated')
+  await call('DELETE', path, 200)
+  await call('GET', path, 404)
+  for (const body of ['one', 'two']) await call('POST', 'posts', 201, { body })
+  assert.equal((await call('GET', 'posts', 200)).length, 2)
+  await call('DELETE', 'posts', 200)
+  assert.deepEqual(await call('GET', 'posts', 200), [])
+  console.log('API tests passed')
+} finally {
+  server.kill()
+  await db.query('DROP SCHEMA ' + schema + ' CASCADE')
+  await db.end()
+}

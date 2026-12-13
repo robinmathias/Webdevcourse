@@ -1,0 +1,24 @@
+{
+  "name": "kodutoo4",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k npm:server npm:client",
+    "server": "node --env-file-if-exists=.env server.js",
+    "client": "vite",
+    "build": "vite build",
+    "predev": "node database.js",
+    "test": "node --env-file=.env test.js"
+  },
+  "dependencies": {
+    "@vitejs/plugin-vue": "^5.2.4",
+    "concurrently": "^10.1.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "vite": "^6.4.6",
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.5"
+  }
+}
