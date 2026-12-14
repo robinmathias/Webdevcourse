@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useApi } from './api'
+// Mõlemad lehed kasutavad sama vormi. Ruuter määrab signup kaudu, millisele API aadressile andmed saata.
 const props = defineProps({ signup: Boolean })
 const email = ref('')
 const password = ref('')
@@ -15,6 +16,7 @@ async function submit() {
 
 <template>
   <main>
+    <!-- v-model seob väljad Vue muutujatega. @submit.prevent käivitab submit-funktsiooni lehte uuesti laadimata. -->
     <form @submit.prevent="submit">
       <label>Email <input type="email" placeholder="Email" v-model.trim="email" autocomplete="email" required></label>
       <label>Password <input type="password" placeholder="Password" v-model="password"

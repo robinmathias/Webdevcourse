@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto'
 
 const db = new pg.Client({ connectionString: process.env.DATABASE_URL })
 await db.connect()
+// Testiserver kasutab search_path kaudu eraldi skeemi, et kustutamist saaks proovida päris postitusi puutumata.
 const schema = 'test_' + randomBytes(8).toString('hex')
 await db.query('CREATE SCHEMA ' + schema)
 const server = spawn(process.execPath, ['server.js'], {
@@ -19,6 +20,7 @@ async function call(method, path, status, data) {
     body: JSON.stringify(data)
   })
   assert.equal(res.status, status, method + ' ' + path + ' returned ' + res.status)
+  // Jäljendame brauserit, jättes serveri saadetud küpsise järgmiste päringute jaoks meelde.
   if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0]
   return res.json()
 }
@@ -49,6 +51,7 @@ try {
   assert.deepEqual(await call('GET', 'posts', 200), [])
   console.log('API tests passed')
 } finally {
+  // Sulgeme testiserveri ja eemaldame ajutise skeemi ka ebaõnnestunud testi järel.
   server.kill()
   await db.query('DROP SCHEMA ' + schema + ' CASCADE')
   await db.end()

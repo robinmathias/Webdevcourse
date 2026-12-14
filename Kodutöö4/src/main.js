@@ -6,6 +6,7 @@ import Post from './Post.vue'
 import App from './App.vue'
 import './style.css'
 
+// Iga aadress määrab kuvatava komponendi. /signup annab Authile lipu signup ja /posts/:id annab Postile ID.
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -18,6 +19,8 @@ const router = createRouter({
     { path: '/:pathMatch(.*)*', redirect: '/' }
   ]
 })
+// Enne lehe vahetust kontrollime, kas sihtleht on avalik. Muudel juhtudel küsime serverilt seansi olekut.
+// Kui kontroll ebaõnnestub, suuname kasutaja sisselogimislehele. API juurdepääsu kontrollib server eraldi.
 router.beforeEach(async to => {
   if (['/login', '/signup', '/contacts'].includes(to.path)) return true
   try {
@@ -25,4 +28,5 @@ router.beforeEach(async to => {
   } catch {}
   return '/login'
 })
+// Ühendame ruuteri Vue rakendusega ja kuvame rakenduse index.html-i elemendis #app.
 createApp(App).use(router).mount('#app')

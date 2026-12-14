@@ -5,12 +5,14 @@ const { request, error, busy, router } = useApi()
 const posts = ref([])
 const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
 
+// Kui avaleht on ekraanil, küsime postitused serverist. Muutus posts.value sees uuendab loendit.
 onMounted(async () => {
   posts.value = await request('posts') || []
 })
 async function logout() {
   if (await request('logout', 'POST')) router.replace('/login')
 }
+// Küsime kinnitust, sest kustutamine mõjutab kõiki. Tühjendame vaate alles pärast serveri edukat vastust.
 async function clearPosts() {
   if (confirm('Delete all posts for everyone?') && await request('posts', 'DELETE')) posts.value = []
 }
@@ -22,6 +24,7 @@ async function clearPosts() {
       <button @click="logout" :disabled="busy">Logout</button>
       <p role="alert" v-if="error">{{ error }}</p>
       <p v-else-if="!busy && !posts.length">No posts yet.</p>
+      <!-- v-for loob iga postituse jaoks lingi. ID aitab Vuel ridu eristada ja määrab lingi sihtaadressi. -->
       <RouterLink class="post" v-for="post in posts" :key="post.id" :to="'/posts/' + post.id">
         <time :datetime="post.created_at">{{ date.format(new Date(post.created_at)) }}</time>
         {{ post.body }}

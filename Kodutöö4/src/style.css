@@ -1,6 +1,7 @@
 * { box-sizing: border-box }
 body {
   margin: 16px auto;
+  /* Leht mahub kitsale ekraanile ja kasvab kuni 780 pikslini. clamp hoiab kirjasuuruse 16 ja 22 piksli vahel. */
   width: min(96%, 780px);
   font: clamp(16px, 3.6vw, 22px) Arial, sans-serif;
   text-align: center;
@@ -28,6 +29,7 @@ button { padding: 8px 18px; min-width: min(125px, 28vw); background: #90b4e5; co
 button:hover:enabled { background: #75a5e3 }
 button:disabled { opacity: .6; cursor: default }
 [role=alert] { color: #902323; font-size: .85em }
+/* Kolme veeruga paigutuses moodustavad ::before ja ::after hallid külgribad. Postitused jäävad keskele. */
 .home {
   display: grid;
   grid-template-columns: 18% 1fr 18%;
@@ -54,6 +56,7 @@ button:disabled { opacity: .6; cursor: default }
 .post:hover { background: #e2e9f2 }
 time { display: block; text-align: right; margin-bottom: 22px }
 .feed .actions { justify-content: space-between; margin-top: 12px }
+/* Kitsal ekraanil peidame külgribad, et postitustele jääks rohkem ruumi. */
 @media (max-width: 600px) {
   .home { display: block }
   .home::before, .home::after { display: none }

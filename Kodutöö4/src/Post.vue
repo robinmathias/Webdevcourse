@@ -3,10 +3,12 @@ import { ref, onMounted } from 'vue'
 import { useApi } from './api'
 const { request, error, busy, router } = useApi()
 const props = defineProps({ id: String })
+// ID puudumisel lisame uue postituse. ID olemasolul kasutame konkreetse postituse aadressi.
 const path = props.id ? 'posts/' + props.id : 'posts'
 const body = ref('')
 const ready = ref(!props.id)
 
+// Muutmisel hoiame vormi lukus, kuni olemasolev tekst on serverist saabunud. Uus vorm on kohe valmis.
 onMounted(async () => {
   if (!props.id) return
   const post = await request(path)
@@ -15,6 +17,7 @@ onMounted(async () => {
     ready.value = true
   }
 })
+// POST lisab ja PUT uuendab. Eduka salvestamise järel laadib avaleht värske loendi.
 async function save() {
   if (await request(path, props.id ? 'PUT' : 'POST', { body: body.value })) router.push('/')
 }
