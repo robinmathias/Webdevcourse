@@ -1,5 +1,7 @@
+# npm ci taastab sõltuvused ja npm run build loob dist-kausta uuesti.
 node_modules/
 dist/
+# Kohalikud saladused, andmebaasi failid ja logid jäävad Gitist välja.
 .env
 .pgdata/
 *.log

@@ -8,6 +8,10 @@ Esimene käivitus loob .env faili, juhuslikud saladused ja kohaliku PostgreSQL-i
 
 Ctrl+C peatab Vite ja API. Kohaliku andmebaasi peatamiseks käivita projekti kaustas PowerShellis `& 'C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe' -D .pgdata stop`.
 
+## Kuidas postituse muutmine käib?
+
+Kui avad postituse aadressil `/posts/7`, annab ruuter komponendile `Post.vue` ID 7. Komponent küsib funktsiooni `request` kaudu serverilt postituse teksti. Salvestamisel saadab sama funktsioon päringu `PUT /api/posts/7`. Express kontrollib küpsist, ID-d ja teksti. PostgreSQL muudab vastava rea ning tagastab selle. Eduka vastuse järel avab Vue avalehe ja `Home.vue` küsib uuendatud loendi.
+
 ## Rakenduse töö
 
 Vue Router kontrollib kaitstud lehtede avamisel seanssi. Vite suunab /api päringud Expressile pordil 3000. Server kontrollib JWT allkirja ja aegumist. JWT on HttpOnly küpsises kaks tundi. Logout eemaldab küpsise. Paroolist salvestatakse scrypt-räsi koos juhusliku soolaga.

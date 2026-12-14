@@ -5,7 +5,9 @@ import pg from 'pg'
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 
+// promisify võimaldab oodata scrypti tulemust await abil, kuni Node.js töötleb ka teisi päringuid.
 const hash = promisify(scrypt)
+// JWT allkirjastamiseks ja kontrollimiseks peab server kasutama sama salajast võtit. Vue seda võtit ei vaja.
 const secret = process.env.JWT_SECRET
 if (!secret || !process.env.DATABASE_URL) throw Error('Configure DATABASE_URL and JWT_SECRET')
 // pg.Pool hoiab PostgreSQL-i ühendusi avatuna, et järgmised päringud saaksid neid uuesti kasutada.
@@ -17,6 +19,7 @@ await db.query(`
     id serial PRIMARY KEY, email text UNIQUE NOT NULL, salt text NOT NULL, password_hash text NOT NULL
   );
   CREATE TABLE IF NOT EXISTS hw4_posts (
+    -- Postituse ID ja loomise aja määrab PostgreSQL. Klient saadab ainult teksti.
     id serial PRIMARY KEY, body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
   );
 `)
@@ -35,7 +38,9 @@ app.use((req, res, next) => {
 // Tootmiskeskkonnas saadab brauser küpsise ainult HTTPS-ühenduse kaudu.
 const cookie = { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production' }
 app.post(['/api/signup', '/api/login'], async (req, res) => {
+  // Mõlemad vormid saadavad sama kujuga andmed. Kui päringu sisu puudub, kasutame tühja objekti.
   const { email, password } = req.body || {}
+  // Kontrollime tüüpe enne tekstimeetodite kasutamist. Vigase sisendi korral lõpetab return päringu vastusega 400.
   if (typeof email !== 'string' || !/^\S+@[^\s@]+\.\S+$/.test(email.trim()) ||
       typeof password !== 'string' || !password) {
     return res.status(400).json({ error: 'Enter an email and password.' })
@@ -43,6 +48,7 @@ app.post(['/api/signup', '/api/login'], async (req, res) => {
   // Eemaldame ääretühikud ja muudame tähed väikseks, et sama aadressiga saaks hiljem sisse logida.
   const address = email.trim().toLowerCase()
   let user
+  // Aadress määrab, kas loome uue kasutaja või kontrollime olemasoleva kasutaja parooli.
   if (req.path === '/api/signup') {
     // Igale kasutajale loome juhusliku soola, et ka samad paroolid annaksid erinevad räsid.
     // Andmebaasi salvestame soola ja scryptiga arvutatud räsi. Parooli ennast ei säilitata.
@@ -54,12 +60,15 @@ app.post(['/api/signup', '/api/login'], async (req, res) => {
       'INSERT INTO hw4_users(email,salt,password_hash) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id',
       [address, salt, digest.toString('hex')])
     user = result.rows[0]
+    // 409 tähendab siin, et sama e-posti aadressiga konto on juba olemas.
     if (!user) return res.status(409).json({ error: 'Email already registered.' })
   } else {
+    // Kui e-posti aadressi ei leita, on rows tühi ja user jääb määramata.
     const result = await db.query('SELECT * FROM hw4_users WHERE email=$1', [address])
     user = result.rows[0]
     // Arvutame sisestatud parooli räsi salvestatud soolaga. timingSafeEqual võrdleb räsisid püsiva ajaga.
     if (!user || !timingSafeEqual(await hash(password, user.salt, 64), Buffer.from(user.password_hash, 'hex'))) {
+      // Anname tundmatu aadressi ja vale parooli korral sama vastuse, et veateade ei avaldaks konto olemasolu.
       return res.status(401).json({ error: 'Incorrect email or password.' })
     }
   }
@@ -90,6 +99,7 @@ app.get('/api/posts', async (req, res) => {
 // Ilma WHERE-tingimuseta kustutab päring kõigi kasutajate ühise loendi.
 app.delete('/api/posts', async (req, res) => {
   const result = await db.query('DELETE FROM hw4_posts')
+  // rowCount näitab kustutatud ridade arvu. Kui loend oli juba tühi, on tulemus 0.
   res.json({ deleted: result.rowCount })
 })
 
@@ -107,6 +117,7 @@ async function sendPost(res, sql, params, status = 200) {
 }
 // Kontrollime teksti ka serveris, sest API-t saab kasutada ilma Vue vormita.
 function validate(req, res, next) {
+  // Esimene body on kogu päringu sisu, teine on postituse tekst. ?. lubab kontrollida ka puuduva sisuga päringut.
   const body = req.body?.body
   if (typeof body !== 'string' || !body.trim()) return res.status(400).json({ error: 'Enter a post.' })
   next()
@@ -114,16 +125,20 @@ function validate(req, res, next) {
 // GET loeb ühe postituse, POST loob uue (201), PUT muudab olemasolevat ja DELETE kustutab selle.
 app.get('/api/posts/:id', (req, res) =>
   sendPost(res, 'SELECT * FROM hw4_posts WHERE id=$1', [req.params.id]))
+// Express käivitab esmalt validate-funktsiooni. Alles next() järel jõuab tekst INSERT-päringusse.
 app.post('/api/posts', validate, (req, res) =>
   sendPost(res, 'INSERT INTO hw4_posts(body) VALUES ($1) RETURNING *', [req.body.body.trim()], 201))
+// Parameetrite järjekord loeb. $1 on uus tekst ja $2 määrab, millist postitust muuta.
 app.put('/api/posts/:id', validate, (req, res) =>
   sendPost(res, 'UPDATE hw4_posts SET body=$1 WHERE id=$2 RETURNING *', [req.body.body.trim(), req.params.id]))
 app.delete('/api/posts/:id', (req, res) =>
   sendPost(res, 'DELETE FROM hw4_posts WHERE id=$1 RETURNING *', [req.params.id]))
+// See 404 puudutab tundmatut aadressi. Puuduva postituse korral annab 404 juba sendPost.
 app.use((req, res) => res.status(404).json({ error: 'Unknown endpoint.' }))
 // Tehniline veateade läheb serveri logisse. Kasutajale saadame üldise veateate.
 app.use((err, req, res, next) => {
   console.error(err.message)
   res.status(err.status || 500).json({ error: 'Request failed.' })
 })
+// Tavaliselt kuulab API pordil 3000. Testid määravad PORT kaudu teise pordi, et mõlemad saaksid korraga töötada.
 app.listen(process.env.PORT || 3000, '127.0.0.1', () => console.log('API ready'))
