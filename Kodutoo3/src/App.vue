@@ -1,5 +1,6 @@
 <template>
   <SiteHeader />
+  <!-- Lehe vahetamisel muutub ainult selle koha sisu. Päis ja jalus jäävad mõlemas vaates alles. -->
   <router-view />
   <SiteFooter />
 </template>

@@ -34,6 +34,7 @@ body {
 }
 
 /* Navigeerimisriba lingid */
+/* Tühik valib kõik nav-links sees olevad lingid, ka sügavamal asuvad. */
 .nav-links a {
   display: flex;
   align-items: center;
@@ -106,6 +107,7 @@ body {
 }
 
 
+/* > valib ainult need lõigud, mille otsene vanem on postitus. */
 .post > p {
   margin: 10px 0;
   line-height: 1.45;
@@ -148,11 +150,13 @@ body {
 }
 
 
+/* + valib pildi ainult siis, kui see on päise järel kohe järgmine element. */
 .post-header + .post-image {
   margin-top: 10px;
 }
 
 
+/* ~ lubab sama postituse päise ja nupu vahele ka pilti ja teksti. */
 .post-header ~ .like-button {
   margin-top: 4px;
 }

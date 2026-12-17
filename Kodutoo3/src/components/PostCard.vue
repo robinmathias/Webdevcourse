@@ -20,6 +20,7 @@
 export default {
   props: { postId: Number },
   computed: {
+    // Kaart loeb postituse otse Vuexist, nii et ka kõigi loendurite nullimine kajastub siin.
     post() {
       return this.$store.state.posts.find(post => post.id === this.postId)
     }

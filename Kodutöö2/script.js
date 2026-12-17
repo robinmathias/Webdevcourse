@@ -9,6 +9,7 @@ if (profileButton && profileMenu) {
   });
 
   document.addEventListener("click", (event) => {
+    // closest leiab profiiliala ka siis, kui klõps tabab selle sees olevat pilti.
     if (!event.target.closest(".profile")) {
       profileMenu.hidden = true;
       profileButton.setAttribute("aria-expanded", "false");
@@ -70,6 +71,7 @@ function createPost(post) {
   likeButton.textContent = "♡ Like";
   likeButton.setAttribute("aria-pressed", "false");
   likeButton.addEventListener("click", () => {
+    // toggle tagastab uue oleku, mille järgi muutuvad nii nupu tekst kui ka aria-pressed.
     const liked = likeButton.classList.toggle("liked");
     likeButton.textContent = liked ? "♥ Liked" : "♡ Like";
     likeButton.setAttribute("aria-pressed", String(liked));
@@ -81,10 +83,12 @@ function createPost(post) {
 
 async function loadPosts() {
   const feed = document.getElementById("posts");
+  // Sama skript töötab ka lisamislehel, kus postituste loend puudub.
   if (!feed) return;
 
   try {
     const response = await fetch("posts.json");
+    // Ka HTTP 404 korral annab fetch vastuse, seega kontrollime eraldi selle olekut.
     if (!response.ok) throw new Error("Cannot load posts.json");
 
     const posts = await response.json();
@@ -93,6 +97,7 @@ async function loadPosts() {
     // Add Post lehel tehtud postitused on salvestatud brauserisse.
     const savedPosts = JSON.parse(localStorage.getItem("myPosts") || "[]");
     feed.replaceChildren();
+    // Näitame brauserisse salvestatud postitusi enne JSON-failist laaditud postitusi.
     [...savedPosts, ...posts].forEach((post) => feed.append(createPost(post)));
   } catch (error) {
     console.error(error);
@@ -118,6 +123,7 @@ if (addPostForm) {
     try {
       let image = null;
       if (file) {
+        // Ootame, kuni FileReader muudab pildi andme-URL-iks, mida saab koos tekstiga salvestada.
         image = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(reader.result);

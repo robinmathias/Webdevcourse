@@ -27,12 +27,14 @@ export default {
     return { email: '', password: '', checked: false }
   },
   computed: {
+    // Vue arvutab vead parooli muutumisel uuesti. checked määrab, millal neid vormil näidata.
     errors() {
       return passwordErrors(this.password)
     }
   },
   methods: {
     signup() {
+      // Kuvame vead ka siis, kui kasutaja saadab vormi paroolivälja puudutamata.
       this.checked = true
       if (this.errors.length === 0) {
         this.$router.push('/')
